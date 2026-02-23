@@ -1,0 +1,1098 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DASPMS Dashboard</title>
+    <style>
+        :root {
+            --bg-color: #f5f5f7;
+            --sidebar-bg: #ffffff;
+            --text-color: #1d1d1f;
+            --primary-color: #0071e3;
+            --primary-hover: #0077ed;
+            --border-color: #d2d2d7;
+            --card-bg: #ffffff;
+            --shadow: 0 4px 12px rgba(0,0,0,0.05);
+            --glass-bg: rgba(255, 255, 255, 0.7);
+            --danger: #ff3b30;
+            --success: #34c759;
+            --warning: #f5a623;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg-color: #000000;
+                --sidebar-bg: #1c1c1e;
+                --text-color: #f5f5f7;
+                --border-color: #38383a;
+                --card-bg: #1c1c1e;
+                --glass-bg: rgba(28, 28, 30, 0.7);
+            }
+        }
+
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .sidebar {
+            width: 250px;
+            background-color: var(--sidebar-bg);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+        }
+
+        .sidebar h2 {
+            margin: 0 0 30px 0;
+            font-size: 20px;
+            font-weight: 600;
+            color: var(--primary-color);
+        }
+
+        .nav-item {
+            padding: 12px 16px;
+            margin-bottom: 8px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: background 0.2s;
+            font-weight: 500;
+        }
+
+        .nav-item:hover {
+            background-color: rgba(0, 113, 227, 0.1);
+            color: var(--primary-color);
+        }
+
+        .nav-item.active {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .main-content {
+            flex: 1;
+            padding: 30px;
+            overflow-y: auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 28px;
+            font-weight: 600;
+            letter-spacing: -0.5px;
+        }
+
+        button {
+            padding: 10px 18px;
+            border-radius: 10px;
+            border: none;
+            background-color: var(--primary-color);
+            color: white;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+
+        button:hover {
+            background-color: var(--primary-hover);
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        .btn-secondary {
+            background-color: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-color);
+        }
+
+        .btn-secondary:hover {
+            background-color: rgba(120, 120, 128, 0.1);
+        }
+
+        .module-section {
+            display: none;
+        }
+        
+        .module-section.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: var(--shadow);
+            margin-bottom: 20px;
+        }
+
+        .flex-between {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        th, td {
+            padding: 14px 12px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        th {
+            font-weight: 500;
+            color: rgba(120, 120, 128, 1);
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .badge {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .badge.success { background: rgba(52, 199, 89, 0.15); color: var(--success); }
+        .badge.danger { background: rgba(255, 59, 48, 0.15); color: var(--danger); }
+        .badge.warning { background: rgba(245, 166, 35, 0.15); color: var(--warning); }
+        .badge.info { background: rgba(0, 113, 227, 0.15); color: var(--primary-color); }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.4);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 30px;
+            width: 100%;
+            max-width: 500px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .modal-content h3 {
+            margin-top: 0;
+            margin-bottom: 20px;
+        }
+
+        .input-group {
+            margin-bottom: 15px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px 14px;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            background: rgba(120, 120, 128, 0.05);
+            color: var(--text-color);
+            font-size: 14px;
+            box-sizing: border-box;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input:focus, select:focus {
+            border-color: var(--primary-color);
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 25px;
+        }
+
+        .modal-actions button {
+            flex: 1;
+        }
+
+        .part-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .summary-box {
+            background: rgba(120, 120, 128, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <h2>DASPMS</h2>
+        <div class="nav-item active" onclick="showModule('inventory')">Inventory</div>
+        <div class="nav-item" onclick="showModule('jobOrders')">Job Orders</div>
+        <div class="nav-item" onclick="showModule('billing')">Billing & POS</div>
+        <div class="nav-item" onclick="showModule('customers')">Customers</div>
+        <div class="nav-item" id="nav-reports" onclick="showModule('reports')" style="display: none;">Reports</div>
+    </div>
+
+    <div class="main-content">
+        <div class="header">
+            <h1 id="page-title">Inventory Management</h1>
+            <div>
+                <span id="user-role-display" style="margin-right: 15px; font-weight: 500;"></span>
+                <button class="btn-secondary" onclick="logout()">Sign Out</button>
+            </div>
+        </div>
+
+        <div id="inventory" class="module-section active">
+            <div class="card">
+                <div class="flex-between">
+                    <h3 style="margin: 0;">Auto Parts List</h3>
+                    <button onclick="openModal('addPartModal')">Add New Part</button>
+                </div>
+                <div style="overflow-x: auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Item Name</th>
+                                <th>Part Number</th>
+                                <th>Price</th>
+                                <th>Stock</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="inventoryBody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div id="jobOrders" class="module-section">
+            <div class="card">
+                <div class="flex-between">
+                    <h3 style="margin: 0;">Active Job Orders</h3>
+                    <button onclick="openJobOrderModal()">Create Job Order</button>
+                </div>
+                <div style="overflow-x: auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Customer</th>
+                                <th>Vehicle</th>
+                                <th>Service</th>
+                                <th>Status</th>
+                                <th>Type</th>
+                                <th>Total Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody id="jobOrdersBody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div id="billing" class="module-section">
+            <div class="card">
+                <div class="flex-between">
+                    <h3 style="margin: 0;">Recent Transactions</h3>
+                    <div>
+                        <button class="btn-secondary" onclick="openBillJobOrderModal()" style="margin-right: 10px;">Bill Job Order</button>
+                        <button onclick="openDirectPOSModal()">Direct Parts Sale</button>
+                    </div>
+                </div>
+                <div style="overflow-x: auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Ref Number</th>
+                                <th>Type</th>
+                                <th>Amount</th>
+                                <th>Paid</th>
+                                <th>Status</th>
+                                <th>Method</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="invoicesBody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div id="customers" class="module-section">
+            <div class="card">
+                <div class="flex-between">
+                    <h3 style="margin: 0;">Customer Records</h3>
+                    <button onclick="openModal('addCustomerModal')">Add Customer</button>
+                </div>
+                <div style="overflow-x: auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Phone</th>
+                            </tr>
+                        </thead>
+                        <tbody id="customersBody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div id="reports" class="module-section">
+            <div class="card">
+                <h3>Sales & Financial Reports</h3>
+            </div>
+        </div>
+    </div>
+
+    <div id="addPartModal" class="modal">
+        <div class="modal-content">
+            <h3>Add New Part</h3>
+            <form id="addPartForm">
+                <div class="input-group">
+                    <input type="text" id="itemName" placeholder="Item Name" required>
+                </div>
+                <div class="input-group">
+                    <input type="text" id="partNumber" placeholder="Part Number (Optional)">
+                </div>
+                <div class="input-group">
+                    <input type="number" id="price" placeholder="Price (PHP)" required min="0" step="0.01">
+                </div>
+                <div class="input-group">
+                    <input type="number" id="quantity" placeholder="Initial Quantity" required min="0">
+                </div>
+                <div class="input-group">
+                    <input type="number" id="lowStockThreshold" placeholder="Alert Threshold (Default: 4)" value="4" required min="0">
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn-secondary" onclick="closeModal('addPartModal')">Cancel</button>
+                    <button type="submit">Save Part</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="addCustomerModal" class="modal" style="z-index: 1050;">
+        <div class="modal-content">
+            <h3>Add Customer</h3>
+            <form id="addCustomerForm">
+                <div class="input-group">
+                    <input type="text" id="custFirstName" placeholder="First Name" required>
+                </div>
+                <div class="input-group">
+                    <input type="text" id="custLastName" placeholder="Last Name" required>
+                </div>
+                <div class="input-group">
+                    <input type="email" id="custEmail" placeholder="Email Address" required>
+                </div>
+                <div class="input-group">
+                    <input type="text" id="custPhone" placeholder="Phone Number" required>
+                </div>
+                <div class="input-group">
+                    <input type="text" id="custAddress" placeholder="Address">
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn-secondary" onclick="closeModal('addCustomerModal')">Cancel</button>
+                    <button type="submit">Save Customer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="addJobOrderModal" class="modal">
+        <div class="modal-content">
+            <h3>Create Job Order</h3>
+            <form id="addJobOrderForm">
+                <div class="input-group" style="display: flex; gap: 10px;">
+                    <select id="joCustomer" required style="flex: 1;">
+                        <option value="">Select Customer...</option>
+                    </select>
+                    <button type="button" class="btn-secondary" onclick="openModal('addCustomerModal')" style="width: auto; padding: 0 15px;">+ New</button>
+                </div>
+                <div class="input-group">
+                    <input type="text" id="joVehicle" placeholder="Vehicle Details (e.g., Honda Civic 2018)" required>
+                </div>
+                <div class="input-group">
+                    <input type="text" id="joServiceDetails" placeholder="Service Details" required>
+                </div>
+                <div class="input-group" id="partsContainer">
+                    <div class="part-row">
+                        <select class="joPartSelect" style="flex: 2;">
+                            <option value="">Select Part (Optional)...</option>
+                        </select>
+                        <input type="number" class="joPartQuantity" placeholder="Qty" min="1" style="flex: 1;">
+                    </div>
+                </div>
+                <button type="button" class="btn-secondary" onclick="addPartRow('partsContainer', 'joPartSelect', 'joPartQuantity')" style="margin-bottom: 15px; font-size: 12px; padding: 6px 12px;">+ Add Another Part</button>
+                
+                <div class="input-group">
+                    <input type="number" id="joLaborCost" placeholder="Labor Cost (PHP)" min="0" step="0.01">
+                </div>
+                <div class="input-group" style="display: flex; align-items: center; gap: 10px;">
+                    <input type="checkbox" id="joIsEstimate" checked style="width: auto;">
+                    <label for="joIsEstimate">Save as Estimate Only</label>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn-secondary" onclick="closeModal('addJobOrderModal')">Cancel</button>
+                    <button type="submit">Create Order</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="billJobOrderModal" class="modal">
+        <div class="modal-content">
+            <h3>Bill Job Order</h3>
+            <form id="billJobOrderForm">
+                <div class="input-group">
+                    <select id="invoiceJobOrder" required onchange="calculateJobOrderTotal()">
+                        <option value="">Select Job Order...</option>
+                    </select>
+                </div>
+                <div class="summary-box" id="joSummary" style="display: none;">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                        <span>Total Amount:</span>
+                        <strong id="joTotalAmountDisplay">₱0.00</strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; color: var(--danger); font-size: 12px;">
+                        <span>Min Downpayment (50%):</span>
+                        <span id="joMinPaymentDisplay">₱0.00</span>
+                    </div>
+                </div>
+                <div class="input-group">
+                    <input type="number" id="joAmountPaid" placeholder="Amount Paid (PHP)" required min="0" step="0.01">
+                </div>
+                <div class="input-group">
+                    <select id="joPaymentMethod" required>
+                        <option value="Cash">Cash</option>
+                        <option value="GCash">GCash</option>
+                        <option value="Bank Transfer">Bank Transfer</option>
+                        <option value="Cheque">Cheque</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <input type="text" id="joPaymentRef" placeholder="Payment Ref (Optional)">
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn-secondary" onclick="closeModal('billJobOrderModal')">Cancel</button>
+                    <button type="submit">Process Payment</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="directPOSModal" class="modal">
+        <div class="modal-content">
+            <h3>Direct Parts Sale</h3>
+            <form id="directPOSForm">
+                <div class="input-group" id="posPartsContainer">
+                    <div class="part-row">
+                        <select class="posPartSelect" style="flex: 2;" required onchange="calculatePOSTotal()">
+                            <option value="">Select Part...</option>
+                        </select>
+                        <input type="number" class="posPartQuantity" placeholder="Qty" min="1" required style="flex: 1;" oninput="calculatePOSTotal()">
+                    </div>
+                </div>
+                <button type="button" class="btn-secondary" onclick="addPartRow('posPartsContainer', 'posPartSelect', 'posPartQuantity', true)" style="margin-bottom: 15px; font-size: 12px; padding: 6px 12px;">+ Add Another Part</button>
+                
+                <div class="summary-box">
+                    <div style="display: flex; justify-content: space-between;">
+                        <span>Total Due:</span>
+                        <strong id="posTotalAmountDisplay">₱0.00</strong>
+                    </div>
+                </div>
+                
+                <div class="input-group">
+                    <input type="number" id="posAmountPaid" placeholder="Amount Paid (PHP)" required min="0" step="0.01">
+                </div>
+                <div class="input-group">
+                    <select id="posPaymentMethod" required>
+                        <option value="Cash">Cash</option>
+                        <option value="GCash">GCash</option>
+                        <option value="Bank Transfer">Bank Transfer</option>
+                    </select>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn-secondary" onclick="closeModal('directPOSModal')">Cancel</button>
+                    <button type="submit">Complete Sale</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="updatePaymentModal" class="modal">
+        <div class="modal-content">
+            <h3>Settle Balance</h3>
+            <div class="summary-box">
+                <div class="flex-between" style="margin-bottom: 8px;"><span>Ref No:</span> <strong id="upRef"></strong></div>
+                <div class="flex-between" style="margin-bottom: 8px;"><span>Total:</span> <strong id="upTotal"></strong></div>
+                <div class="flex-between" style="margin-bottom: 8px;"><span>Paid:</span> <strong id="upPaid"></strong></div>
+                <div class="flex-between" style="color: var(--danger);"><span>Remaining Balance:</span> <strong id="upBalance"></strong></div>
+            </div>
+            <form id="updatePaymentForm">
+                <input type="hidden" id="upInvoiceId">
+                <div class="input-group">
+                    <input type="number" id="upAdditionalPayment" placeholder="Payment Amount (PHP)" required min="0.01" step="0.01">
+                </div>
+                <div class="input-group">
+                    <select id="upPaymentMethod" required>
+                        <option value="Cash">Cash</option>
+                        <option value="GCash">GCash</option>
+                        <option value="Bank Transfer">Bank Transfer</option>
+                        <option value="Cheque">Cheque</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <input type="text" id="upPaymentRef" placeholder="Payment Ref (Optional)">
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn-secondary" onclick="closeModal('updatePaymentModal')">Cancel</button>
+                    <button type="submit">Confirm Payment</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const token = localStorage.getItem('token');
+        const role = localStorage.getItem('role');
+        let inventoryCache = [];
+        let jobOrdersCache = [];
+        let invoicesCache = [];
+
+        if (!token) window.location.href = '/login';
+
+        document.getElementById('user-role-display').innerText = role;
+        if (role === 'Admin') document.getElementById('nav-reports').style.display = 'block';
+
+        function showModule(moduleId) {
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            event.target.classList.add('active');
+
+            document.querySelectorAll('.module-section').forEach(el => el.classList.remove('active'));
+            document.getElementById(moduleId).classList.add('active');
+            
+            const titles = {
+                'inventory': 'Inventory Management',
+                'jobOrders': 'Job Orders & Services',
+                'billing': 'Billing & Point of Sale',
+                'customers': 'Customer Directory',
+                'reports': 'Financial Reports'
+            };
+            document.getElementById('page-title').innerText = titles[moduleId];
+
+            if (moduleId === 'inventory') loadInventory();
+            if (moduleId === 'customers') loadCustomers();
+            if (moduleId === 'jobOrders') loadJobOrders();
+            if (moduleId === 'billing') loadInvoices();
+        }
+
+        function logout() {
+            localStorage.clear();
+            window.location.href = '/login';
+        }
+
+        function openModal(modalId) {
+            document.getElementById(modalId).classList.add('active');
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('active');
+            const form = document.getElementById(modalId).querySelector('form');
+            if(form) form.reset();
+            if(modalId === 'billJobOrderModal') document.getElementById('joSummary').style.display = 'none';
+            if(modalId === 'directPOSModal') document.getElementById('posTotalAmountDisplay').innerText = '₱0.00';
+        }
+
+        async function loadInventory() {
+            try {
+                const response = await fetch('/api/inventory', { headers: { 'Authorization': `Bearer ${token}` } });
+                if (response.ok) {
+                    inventoryCache = await response.json();
+                    const tbody = document.getElementById('inventoryBody');
+                    if(tbody) {
+                        tbody.innerHTML = '';
+                        inventoryCache.forEach(part => {
+                            const isLowStock = part.quantity <= part.lowStockThreshold;
+                            const statusBadge = isLowStock ? `<span class="badge danger">Low Stock</span>` : `<span class="badge success">In Stock</span>`;
+                            const tr = document.createElement('tr');
+                            tr.innerHTML = `
+                                <td style="font-weight: 500;">${part.itemName}</td>
+                                <td style="color: rgba(120, 120, 128, 1);">${part.partNumber || '-'}</td>
+                                <td>₱${part.price.toFixed(2)}</td>
+                                <td>${part.quantity}</td>
+                                <td>${statusBadge}</td>
+                            `;
+                            tbody.appendChild(tr);
+                        });
+                    }
+                }
+            } catch (error) { console.error(error); }
+        }
+
+        async function loadCustomers() {
+            try {
+                const response = await fetch('/api/customers', { headers: { 'Authorization': `Bearer ${token}` } });
+                if (response.ok) {
+                    const data = await response.json();
+                    const tbody = document.getElementById('customersBody');
+                    if(tbody) {
+                        tbody.innerHTML = '';
+                        data.forEach(customer => {
+                            const tr = document.createElement('tr');
+                            tr.innerHTML = `
+                                <td style="font-weight: 500;">${customer.firstName} ${customer.lastName}</td>
+                                <td style="color: rgba(120, 120, 128, 1);">${customer.email}</td>
+                                <td>${customer.phone}</td>
+                            `;
+                            tbody.appendChild(tr);
+                        });
+                    }
+                }
+            } catch (error) { console.error(error); }
+        }
+
+        async function loadJobOrders() {
+            try {
+                const response = await fetch('/api/job-orders', { headers: { 'Authorization': `Bearer ${token}` } });
+                if (response.ok) {
+                    jobOrdersCache = await response.json();
+                    const tbody = document.getElementById('jobOrdersBody');
+                    if(tbody) {
+                        tbody.innerHTML = '';
+                        jobOrdersCache.forEach(order => {
+                            let statusClass = 'warning';
+                            if(order.status === 'Completed') statusClass = 'success';
+                            if(order.status === 'In Progress') statusClass = 'info';
+                            
+                            const typeBadge = order.isEstimate ? `<span class="badge info">Estimate</span>` : `<span class="badge success">Active</span>`;
+                            const customerName = order.customer ? `${order.customer.firstName} ${order.customer.lastName}` : 'Unknown';
+                            
+                            const tr = document.createElement('tr');
+                            tr.innerHTML = `
+                                <td style="font-weight: 500;">${customerName}</td>
+                                <td>${order.vehicle}</td>
+                                <td>${order.serviceDetails}</td>
+                                <td><span class="badge ${statusClass}">${order.status}</span></td>
+                                <td>${typeBadge}</td>
+                                <td>₱${order.totalAmount.toFixed(2)}</td>
+                            `;
+                            tbody.appendChild(tr);
+                        });
+                    }
+                }
+            } catch (error) { console.error(error); }
+        }
+
+        async function loadInvoices() {
+            try {
+                const response = await fetch('/api/invoices', { headers: { 'Authorization': `Bearer ${token}` } });
+                if (response.ok) {
+                    invoicesCache = await response.json();
+                    const tbody = document.getElementById('invoicesBody');
+                    if(tbody) {
+                        tbody.innerHTML = '';
+                        invoicesCache.forEach(inv => {
+                            let statusClass = 'warning';
+                            if(inv.paymentStatus === 'Paid') statusClass = 'success';
+                            if(inv.paymentStatus === 'Partial') statusClass = 'info';
+                            
+                            const actionBtn = inv.paymentStatus === 'Partial' 
+                                ? `<button class="btn-secondary" style="padding: 4px 10px; font-size: 12px;" onclick="openUpdatePaymentModal('${inv._id}')">Pay Balance</button>` 
+                                : '-';
+
+                            const tr = document.createElement('tr');
+                            tr.innerHTML = `
+                                <td style="font-weight: 500;">${inv.referenceNumber}</td>
+                                <td>${inv.transactionType}</td>
+                                <td>₱${inv.totalAmount.toFixed(2)}</td>
+                                <td>₱${inv.amountPaid.toFixed(2)}</td>
+                                <td><span class="badge ${statusClass}">${inv.paymentStatus}</span></td>
+                                <td>${inv.paymentMethod || '-'}</td>
+                                <td>${actionBtn}</td>
+                            `;
+                            tbody.appendChild(tr);
+                        });
+                    }
+                }
+            } catch (error) { console.error(error); }
+        }
+
+        function openUpdatePaymentModal(invoiceId) {
+            const inv = invoicesCache.find(i => i._id === invoiceId);
+            if (!inv) return;
+
+            document.getElementById('upInvoiceId').value = inv._id;
+            document.getElementById('upRef').innerText = inv.referenceNumber;
+            document.getElementById('upTotal').innerText = `₱${inv.totalAmount.toFixed(2)}`;
+            document.getElementById('upPaid').innerText = `₱${inv.amountPaid.toFixed(2)}`;
+            
+            const balance = inv.totalAmount - inv.amountPaid;
+            document.getElementById('upBalance').innerText = `₱${balance.toFixed(2)}`;
+            
+            document.getElementById('upAdditionalPayment').max = balance;
+            document.getElementById('upAdditionalPayment').value = balance.toFixed(2);
+
+            openModal('updatePaymentModal');
+        }
+
+        async function refreshCustomerDropdown(selectedId = null) {
+            try {
+                const custRes = await fetch('/api/customers', { headers: { 'Authorization': `Bearer ${token}` } });
+                if (custRes.ok) {
+                    const customers = await custRes.json();
+                    const custSelect = document.getElementById('joCustomer');
+                    custSelect.innerHTML = '<option value="">Select Customer...</option>';
+                    customers.forEach(c => {
+                        const opt = document.createElement('option');
+                        opt.value = c._id;
+                        opt.textContent = `${c.firstName} ${c.lastName}`;
+                        if (c._id === selectedId) opt.selected = true;
+                        custSelect.appendChild(opt);
+                    });
+                }
+            } catch (error) { console.error(error); }
+        }
+
+        async function openJobOrderModal() {
+            await refreshCustomerDropdown();
+            await loadInventory(); 
+            populatePartDropdowns('joPartSelect');
+            openModal('addJobOrderModal');
+        }
+
+        async function openBillJobOrderModal() {
+            await loadJobOrders();
+            const select = document.getElementById('invoiceJobOrder');
+            select.innerHTML = '<option value="">Select Job Order...</option>';
+            jobOrdersCache.filter(jo => jo.status !== 'Completed').forEach(jo => {
+                const opt = document.createElement('option');
+                opt.value = jo._id;
+                const custName = jo.customer ? jo.customer.lastName : 'Unknown';
+                opt.textContent = `${custName} - ${jo.vehicle} (₱${jo.totalAmount.toFixed(2)})`;
+                select.appendChild(opt);
+            });
+            openModal('billJobOrderModal');
+        }
+
+        async function openDirectPOSModal() {
+            await loadInventory();
+            document.getElementById('posPartsContainer').innerHTML = `
+                <div class="part-row">
+                    <select class="posPartSelect" style="flex: 2;" required onchange="calculatePOSTotal()">
+                        <option value="">Select Part...</option>
+                    </select>
+                    <input type="number" class="posPartQuantity" placeholder="Qty" min="1" required style="flex: 1;" oninput="calculatePOSTotal()">
+                </div>
+            `;
+            populatePartDropdowns('posPartSelect');
+            openModal('directPOSModal');
+        }
+
+        function populatePartDropdowns(className) {
+            const selects = document.querySelectorAll(`.${className}`);
+            selects.forEach(select => {
+                if(select.options.length <= 1) {
+                    inventoryCache.forEach(part => {
+                        const opt = document.createElement('option');
+                        opt.value = part._id;
+                        opt.dataset.price = part.price;
+                        opt.textContent = `${part.itemName} (Stock: ${part.quantity}) - ₱${part.price}`;
+                        select.appendChild(opt);
+                    });
+                }
+            });
+        }
+
+        function addPartRow(containerId, selectClass, inputClass, attachListener = false) {
+            const container = document.getElementById(containerId);
+            const row = document.createElement('div');
+            row.className = 'part-row';
+            const listenerAttr = attachListener ? 'onchange="calculatePOSTotal()"' : '';
+            const inputListenerAttr = attachListener ? 'oninput="calculatePOSTotal()"' : '';
+            const reqAttr = attachListener ? 'required' : '';
+            
+            row.innerHTML = `
+                <select class="${selectClass}" style="flex: 2;" ${reqAttr} ${listenerAttr}>
+                    <option value="">Select Part...</option>
+                </select>
+                <input type="number" class="${inputClass}" placeholder="Qty" min="1" ${reqAttr} style="flex: 1;" ${inputListenerAttr}>
+            `;
+            container.appendChild(row);
+            populatePartDropdowns(selectClass);
+        }
+
+        function calculateJobOrderTotal() {
+            const joId = document.getElementById('invoiceJobOrder').value;
+            if(!joId) {
+                document.getElementById('joSummary').style.display = 'none';
+                return;
+            }
+            const jo = jobOrdersCache.find(j => j._id === joId);
+            if(jo) {
+                document.getElementById('joSummary').style.display = 'block';
+                document.getElementById('joTotalAmountDisplay').innerText = `₱${jo.totalAmount.toFixed(2)}`;
+                document.getElementById('joMinPaymentDisplay').innerText = `₱${(jo.totalAmount * 0.5).toFixed(2)}`;
+                document.getElementById('joAmountPaid').min = jo.totalAmount * 0.5;
+            }
+        }
+
+        function calculatePOSTotal() {
+            let total = 0;
+            const rows = document.querySelectorAll('#posPartsContainer .part-row');
+            rows.forEach(row => {
+                const select = row.querySelector('.posPartSelect');
+                const qtyInput = row.querySelector('.posPartQuantity');
+                if(select.value && qtyInput.value) {
+                    const price = parseFloat(select.options[select.selectedIndex].dataset.price);
+                    total += price * parseInt(qtyInput.value);
+                }
+            });
+            document.getElementById('posTotalAmountDisplay').innerText = `₱${total.toFixed(2)}`;
+            document.getElementById('posAmountPaid').min = total;
+            document.getElementById('posAmountPaid').value = total;
+        }
+
+        function generateRefNumber() {
+            return 'INV-' + Date.now().toString().slice(-6) + Math.floor(Math.random() * 1000);
+        }
+
+        document.getElementById('addPartForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const partData = {
+                itemName: document.getElementById('itemName').value,
+                partNumber: document.getElementById('partNumber').value,
+                price: parseFloat(document.getElementById('price').value),
+                quantity: parseInt(document.getElementById('quantity').value),
+                lowStockThreshold: parseInt(document.getElementById('lowStockThreshold').value)
+            };
+            try {
+                const res = await fetch('/api/inventory', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify(partData)
+                });
+                if (res.ok) {
+                    closeModal('addPartModal');
+                    loadInventory();
+                } else {
+                    const err = await res.json();
+                    alert(err.message);
+                }
+            } catch (err) { alert('Connection error'); }
+        });
+
+        document.getElementById('addCustomerForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const customerData = {
+                firstName: document.getElementById('custFirstName').value,
+                lastName: document.getElementById('custLastName').value,
+                email: document.getElementById('custEmail').value,
+                phone: document.getElementById('custPhone').value,
+                address: document.getElementById('custAddress').value
+            };
+            try {
+                const res = await fetch('/api/customers', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify(customerData)
+                });
+                if (res.ok) {
+                    const newCustomer = await res.json();
+                    closeModal('addCustomerModal');
+                    loadCustomers();
+                    if (document.getElementById('addJobOrderModal').classList.contains('active')) {
+                        await refreshCustomerDropdown(newCustomer._id);
+                    }
+                } else {
+                    const err = await res.json();
+                    alert(err.message);
+                }
+            } catch (err) { alert('Connection error'); }
+        });
+
+        document.getElementById('addJobOrderForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const partsUsed = [];
+            const partRows = document.querySelectorAll('#partsContainer .part-row');
+            partRows.forEach(row => {
+                const partId = row.querySelector('.joPartSelect').value;
+                const qty = row.querySelector('.joPartQuantity').value;
+                if(partId && qty) partsUsed.push({ part: partId, quantity: parseInt(qty) });
+            });
+            const joData = {
+                customer: document.getElementById('joCustomer').value,
+                vehicle: document.getElementById('joVehicle').value,
+                serviceDetails: document.getElementById('joServiceDetails').value,
+                laborCost: parseFloat(document.getElementById('joLaborCost').value) || 0,
+                isEstimate: document.getElementById('joIsEstimate').checked,
+                partsUsed: partsUsed
+            };
+            try {
+                const res = await fetch('/api/job-orders', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify(joData)
+                });
+                if (res.ok) {
+                    closeModal('addJobOrderModal');
+                    loadJobOrders();
+                } else {
+                    const err = await res.json();
+                    alert(err.message);
+                }
+            } catch (err) { alert('Connection error'); }
+        });
+
+        document.getElementById('billJobOrderForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const joId = document.getElementById('invoiceJobOrder').value;
+            const jo = jobOrdersCache.find(j => j._id === joId);
+            const invoiceData = {
+                referenceNumber: generateRefNumber(),
+                jobOrder: joId,
+                transactionType: 'Service',
+                totalAmount: jo.totalAmount,
+                amountPaid: parseFloat(document.getElementById('joAmountPaid').value),
+                paymentMethod: document.getElementById('joPaymentMethod').value,
+                paymentReference: document.getElementById('joPaymentRef').value
+            };
+            try {
+                const res = await fetch('/api/invoices', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify(invoiceData)
+                });
+                if (res.ok) {
+                    closeModal('billJobOrderModal');
+                    loadInvoices();
+                    loadJobOrders();
+                    loadInventory();
+                } else {
+                    const err = await res.json();
+                    alert(err.message);
+                }
+            } catch (err) { alert('Connection error'); }
+        });
+
+        document.getElementById('directPOSForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const partsSold = [];
+            let totalAmount = 0;
+            const rows = document.querySelectorAll('#posPartsContainer .part-row');
+            rows.forEach(row => {
+                const select = row.querySelector('.posPartSelect');
+                const qtyInput = row.querySelector('.posPartQuantity');
+                if(select.value && qtyInput.value) {
+                    const price = parseFloat(select.options[select.selectedIndex].dataset.price);
+                    const qty = parseInt(qtyInput.value);
+                    partsSold.push({ part: select.value, quantity: qty, price: price });
+                    totalAmount += (price * qty);
+                }
+            });
+
+            const invoiceData = {
+                referenceNumber: generateRefNumber(),
+                transactionType: 'Parts Only',
+                partsSold: partsSold,
+                totalAmount: totalAmount,
+                amountPaid: parseFloat(document.getElementById('posAmountPaid').value),
+                paymentMethod: document.getElementById('posPaymentMethod').value
+            };
+            try {
+                const res = await fetch('/api/invoices', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify(invoiceData)
+                });
+                if (res.ok) {
+                    closeModal('directPOSModal');
+                    loadInvoices();
+                    loadInventory();
+                } else {
+                    const err = await res.json();
+                    alert(err.message);
+                }
+            } catch (err) { alert('Connection error'); }
+        });
+
+        document.getElementById('updatePaymentForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const invoiceId = document.getElementById('upInvoiceId').value;
+            const payload = {
+                additionalPayment: parseFloat(document.getElementById('upAdditionalPayment').value),
+                paymentMethod: document.getElementById('upPaymentMethod').value,
+                paymentReference: document.getElementById('upPaymentRef').value
+            };
+
+            try {
+                const res = await fetch(`/api/invoices/${invoiceId}/payment`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify(payload)
+                });
+                if (res.ok) {
+                    closeModal('updatePaymentModal');
+                    loadInvoices();
+                    loadJobOrders();
+                } else {
+                    const err = await res.json();
+                    alert(err.message);
+                }
+            } catch (err) { alert('Connection error'); }
+        });
+
+        window.onload = loadInventory;
+    </script>
+</body>
+</html>
